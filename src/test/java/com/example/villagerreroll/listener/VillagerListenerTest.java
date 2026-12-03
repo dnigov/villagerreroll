@@ -59,10 +59,15 @@ public class VillagerListenerTest {
         when(player.getOpenInventory()).thenReturn(view);
         action = recipe(true);
         normal = recipe(false);
-        when(villager.getRecipes()).thenReturn(new ArrayList<>(Arrays.asList(action, normal)));
+        java.util.concurrent.atomic.AtomicReference<List<MerchantRecipe>> current =
+                new java.util.concurrent.atomic.AtomicReference<>(new ArrayList<>(Arrays.asList(action, normal)));
+        when(villager.getRecipes()).thenAnswer(i -> current.get());
+        doAnswer(i -> { current.set(new ArrayList<>(i.getArgument(0))); return null; })
+                .when(villager).setRecipes(anyList());
         when(villager.getRecipe(0)).thenReturn(action);
         when(villager.getRecipeCount()).thenReturn(2);
-        listener = new VillagerListener(plugin);
+        listener = spy(new VillagerListener(plugin));
+        doReturn(action).when(listener).button();
     }
 
     private MerchantRecipe recipe(boolean marked) {
@@ -174,6 +179,7 @@ public class VillagerListenerTest {
     @Test public void closeStripsActionWithoutDiscardingNormalOffers() {
         InventoryCloseEvent event = mock(InventoryCloseEvent.class);
         when(event.getInventory()).thenReturn(inventory);
+        when(event.getPlayer()).thenReturn(player);
         listener.onClose(event);
         verify(villager).setRecipes(Collections.singletonList(normal));
     }
@@ -201,5 +207,101 @@ public class VillagerListenerTest {
         select(-1);
         select(999);
         verify(scheduler, never()).runAtEntity(any(), any());
+    }
+
+    @Test public void identicalVanillaOffersAreNotChargedAndDoNotStartCooldown() {
+        when(player.getInventory().containsAtLeast(any(), eq(1))).thenReturn(true);
+        when(plugin.trades().generate(villager))
+                .thenThrow(com.example.villagerreroll.util.TradeReroll.UnchangedTradesException.class);
+        select(0);
+        runPending();
+        verify(player.getInventory(), never()).removeItem(any(ItemStack.class));
+        verify(player, never()).closeInventory();
+        assertTrue(plugin.cooldowns().isEmpty());
+        verify(player).sendMessage(contains("not been charged"));
+    }
+
+    private org.bukkit.event.player.PlayerInteractEntityEvent interaction() {
+        org.bukkit.event.player.PlayerInteractEntityEvent event =
+                mock(org.bukkit.event.player.PlayerInteractEntityEvent.class);
+        when(event.getPlayer()).thenReturn(player);
+        when(event.getRightClicked()).thenReturn(villager);
+        when(event.getHand()).thenReturn(EquipmentSlot.HAND);
+        return event;
+    }
+
+    @Test public void normalRightClickPreparesRowBeforeVanillaCapturesOffersAndCleansCancelledOpen() {
+        org.bukkit.event.player.PlayerInteractEntityEvent event = interaction();
+        listener.onInteract(event);
+        assertEquals(Arrays.asList(action, normal), villager.getRecipes());
+        verify(event, never()).setCancelled(anyBoolean());
+        ArgumentCaptor<Runnable> cleanup = ArgumentCaptor.forClass(Runnable.class);
+        verify(scheduler).runAtEntity(eq(villager), cleanup.capture());
+        cleanup.getValue().run();
+        assertEquals(Collections.singletonList(normal), villager.getRecipes());
+    }
+
+    @Test public void deferredPreparationCleanupPreservesAnOpenMerchantRow() {
+        listener.onInteract(interaction());
+        when(villager.isTrading()).thenReturn(true);
+        ArgumentCaptor<Runnable> cleanup = ArgumentCaptor.forClass(Runnable.class);
+        verify(scheduler).runAtEntity(eq(villager), cleanup.capture());
+        cleanup.getValue().run();
+        assertEquals(Arrays.asList(action, normal), villager.getRecipes());
+    }
+
+    @Test public void offhandDoesNotPrepareOrCancelVanillaInteraction() {
+        org.bukkit.event.player.PlayerInteractEntityEvent event = interaction();
+        when(event.getHand()).thenReturn(EquipmentSlot.OFF_HAND);
+        listener.onInteract(event);
+        verify(scheduler, never()).runAtEntity(any(), any());
+        verify(event, never()).setCancelled(anyBoolean());
+    }
+
+    @Test public void anotherCustomersMerchantIsNotMutated() {
+        when(villager.isTrading()).thenReturn(true);
+        listener.onInteract(interaction());
+        verify(villager, never()).setRecipes(anyList());
+    }
+
+    @Test public void oldServerInventoryWrappersCanDifferForTheSameOpenMerchant() {
+        config.set("reroll-cost", 0);
+        select(0);
+        MerchantInventory otherWrapper = mock(MerchantInventory.class);
+        when(otherWrapper.getMerchant()).thenReturn(villager);
+        when(view.getTopInventory()).thenReturn(otherWrapper);
+        runPending();
+        verify(plugin.trades()).generate(villager);
+    }
+
+    @Test public void closeAndReopenSameVillagerInvalidatesQueuedOldClick() {
+        select(0);
+        InventoryCloseEvent close = mock(InventoryCloseEvent.class);
+        when(close.getPlayer()).thenReturn(player);
+        when(close.getInventory()).thenReturn(inventory);
+        listener.onClose(close);
+        InventoryOpenEvent open = mock(InventoryOpenEvent.class);
+        when(open.getPlayer()).thenReturn(player);
+        when(open.getInventory()).thenReturn(inventory);
+        listener.onOpen(open);
+        runPending();
+        verify(plugin.trades(), never()).generate(any());
+    }
+
+    @Test public void legacyAutoFilledEmeraldsAreReturnedBeforePayment() {
+        ItemStack autoFilled = new ItemStack(Material.EMERALD, 8);
+        when(inventory.getItem(0)).thenReturn(autoFilled);
+        java.util.concurrent.atomic.AtomicBoolean returned = new java.util.concurrent.atomic.AtomicBoolean();
+        when(player.getInventory().addItem(any(ItemStack.class))).thenAnswer(i -> {
+            returned.set(true);
+            return new HashMap<Integer, ItemStack>();
+        });
+        when(player.getInventory().containsAtLeast(any(), eq(1))).thenAnswer(i -> returned.get());
+        select(0);
+        runPending();
+        assertTrue(returned.get());
+        verify(inventory).setItem(0, null);
+        verify(player.getInventory()).removeItem(any(ItemStack.class));
+        verify(plugin.trades()).generate(villager);
     }
 }

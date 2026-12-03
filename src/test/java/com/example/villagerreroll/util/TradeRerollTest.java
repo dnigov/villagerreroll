@@ -78,4 +78,19 @@ public class TradeRerollTest {
         verify(vanilla, times(8)).apply(villager);
         verifyNoInteractions(fallback);
     }
+
+    @Test public void temporaryButtonDoesNotMakeAnIdenticalSetLookDifferent() {
+        MerchantRecipe button = recipe(), original = recipe();
+        ItemStack result = button.getResult();
+        org.bukkit.inventory.meta.ItemMeta meta = mock(org.bukkit.inventory.meta.ItemMeta.class);
+        org.bukkit.persistence.PersistentDataContainer data = mock(org.bukkit.persistence.PersistentDataContainer.class);
+        when(result.hasItemMeta()).thenReturn(true);
+        when(result.getItemMeta()).thenReturn(meta);
+        when(meta.getPersistentDataContainer()).thenReturn(data);
+        when(data.has(any(), eq(org.bukkit.persistence.PersistentDataType.BYTE))).thenReturn(true);
+        when(villager.getRecipes()).thenReturn(Arrays.asList(button, original));
+        when(vanilla.apply(villager)).thenReturn(Collections.singletonList(original));
+        assertThrows(TradeReroll.UnchangedTradesException.class, () -> source(true).generate(villager));
+        verify(vanilla, times(8)).apply(villager);
+    }
 }

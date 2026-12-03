@@ -36,6 +36,9 @@ This uses the 1.16.5 Bukkit API and does not need newer Paper-only methods or
 version-specific NMS reflection. A changed row order alone does not count as a
 new set: identical offers are retried up to eight times. If no different set is
 found, the player is told and **is not charged**.
+Some vanilla profession/level pools are inherently fixed (for example novice
+clerics, cartographers and masons); different offers at those levels may not
+exist. The plugin will not invent non-vanilla offers or increase their level.
 
 CraftBukkit-based Spigot, Paper, Purpur and Folia use this vanilla path when the
 capability check succeeds. An unsupported implementation logs one warning at
@@ -51,7 +54,8 @@ Unemployed villagers and nitwits have no vanilla trades; keep
 See [`src/main/resources/config.yml`](src/main/resources/config.yml) for defaults.
 
 - `reroll-cost`: emeralds per action, default `1`; `0` (or negative) is free.
-  Payment comes from the player inventory, not items already placed in trade inputs.
+  Trade inputs (including legacy-server auto-filled emeralds) are returned to
+  available player-inventory space first, then payment comes from that inventory.
 - `cooldown-seconds`: per-player reroll cooldown, default `0`.
 - `sounds`: play the success sound, default `true`.
 - `require-profession`: exclude unemployed villagers/nitwits, default `true`.
