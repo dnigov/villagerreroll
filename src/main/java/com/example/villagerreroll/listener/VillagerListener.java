@@ -14,6 +14,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.TradeSelectEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MerchantInventory;
 import org.bukkit.inventory.MerchantRecipe;
@@ -56,10 +57,18 @@ public final class VillagerListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onSelect(TradeSelectEvent event) {
-        if (isButton(event.getInventory().getMerchant().getRecipe(event.getIndex()))) {
+        int index = event.getIndex();
+        if (index >= 0 && index < event.getInventory().getMerchant().getRecipeCount()
+                && isButton(event.getInventory().getMerchant().getRecipe(index))) {
             event.setCancelled(true);
             request((Player) event.getWhoClicked(), event.getInventory());
         }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        // Folia may retire the deferred entity task instead of running it.
+        pending.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

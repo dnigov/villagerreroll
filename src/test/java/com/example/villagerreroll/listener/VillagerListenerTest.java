@@ -61,6 +61,7 @@ public class VillagerListenerTest {
         normal = recipe(false);
         when(villager.getRecipes()).thenReturn(new ArrayList<>(Arrays.asList(action, normal)));
         when(villager.getRecipe(0)).thenReturn(action);
+        when(villager.getRecipeCount()).thenReturn(2);
         listener = new VillagerListener(plugin);
     }
 
@@ -185,5 +186,20 @@ public class VillagerListenerTest {
         when(inventory.getSelectedRecipe()).thenReturn(action);
         listener.onClick(event);
         verify(event).setCancelled(true);
+    }
+
+    @Test public void quitClearsRetiredTaskDebounce() {
+        select(0);
+        org.bukkit.event.player.PlayerQuitEvent event = mock(org.bukkit.event.player.PlayerQuitEvent.class);
+        when(event.getPlayer()).thenReturn(player);
+        listener.onQuit(event);
+        select(0);
+        verify(scheduler, times(2)).runAtEntity(eq(player), any());
+    }
+
+    @Test public void invalidSelectionIsIgnored() {
+        select(-1);
+        select(999);
+        verify(scheduler, never()).runAtEntity(any(), any());
     }
 }
