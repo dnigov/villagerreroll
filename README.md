@@ -20,11 +20,31 @@ the row itself, not buy its output. No button item can be collected.
 The row is removed on close, and marked leftovers from a crash/reload are
 stripped on the next open. Real trades and their uses are preserved on close.
 
-**Known limit:** rerolls use the existing short, hand-written profession/level
-trade lists in `util/TradeReroll.java`, not Minecraft's complete vanilla trade
-tables. Some professions therefore produce the same offers on successive rerolls.
-Rerolling replaces offers, including their previous uses; it does not reset the
-villager's level or experience.
+## Where the new offers come from
+
+Rerolls use **the running server's vanilla trade generator**, not a plugin-owned
+trade table. Each unlocked level is generated separately, from novice up to the
+villager's current level, then the offers are combined. This preserves the
+server's own item pools, prices, enchantments and any enabled trade experiments.
+The villager keeps its profession, biome type, level and experience.
+Rerolling replaces offers and resets their uses; it does not reset those stats.
+
+The plugin temporarily changes the profession to invalidate vanilla's cached
+offers and reads fresh recipes at each level. It restores the original state
+and offers before payment; only a successful paid action installs the new set.
+This uses the 1.16.5 Bukkit API and does not need newer Paper-only methods or
+version-specific NMS reflection. A changed row order alone does not count as a
+new set: identical offers are retried up to eight times. If no different set is
+found, the player is told and **is not charged**.
+
+CraftBukkit-based Spigot, Paper, Purpur and Folia use this vanilla path when the
+capability check succeeds. An unsupported implementation logs one warning at
+enable and uses `util/LegacyTrades.java`, the old limited lists. If a later
+generation attempt fails its rollback-protected runtime check, it logs one
+warning then uses that fallback until restart. The fallback is deliberately
+limited and may repeat offers; check the startup `Trade source:`/warning log.
+Unemployed villagers and nitwits have no vanilla trades; keep
+`require-profession: true` (the default).
 
 ## Configuration
 

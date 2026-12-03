@@ -1,6 +1,7 @@
 package com.example.villagerreroll.listener;
 
 import com.example.villagerreroll.VillagerReroll;
+import com.example.villagerreroll.util.TradeReroll;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -131,7 +132,13 @@ public final class VillagerListener implements Listener {
                     return;
                 }
                 // Generate before taking payment; a failed generator must not charge.
-                List<MerchantRecipe> recipes = plugin.trades().generate(villager);
+                List<MerchantRecipe> recipes;
+                try {
+                    recipes = plugin.trades().generate(villager);
+                } catch (TradeReroll.UnchangedTradesException e) {
+                    player.sendMessage("§eNo different offers found. You have not been charged; try again.");
+                    return;
+                }
                 if (cost > 0) player.getInventory().removeItem(emeralds);
                 // Closing returns any auto-filled ingredients before reopening.
                 player.closeInventory();
