@@ -1,0 +1,40 @@
+# VillagerReroll configuration
+
+# --- reroll behaviour -------------------------------------------------------
+# Emeralds taken per reroll (0 = free)
+reroll-cost: 1
+# Seconds between rerolls per player (0 = no cooldown)
+cooldown-seconds: 0
+# Play a sound on reroll
+sounds: true
+# Require shift-right-click to open the reroll screen
+# (plain right-click still opens normal vanilla trading)
+require-sneak: true
+# Refuse villagers without a profession
+require-profession: true
+
+# --- GUI --------------------------------------------------------------------
+gui:
+  title: "&8Villager Trades"
+  # Slot of the reroll button (0-53)
+  reroll-slot: 49
+
+# --- reroll button item -----------------------------------------------------
+# CustomModelData 10001 is skinned by the bundled resource pack.
+# Without the pack it simply shows as paper.
+button-material: PAPER
+button-custom-model-data: 10001
+button-name: "&e&lReroll Trades"
+button-lore:
+  - "&7Click to reroll this villager's trades"
+  - "&7Cost: &a%cost% Emerald(s)"
+  - ""
+  - "&8Click a trade above to open it"
+
+# --- resource pack (optional) -----------------------------------------------
+# Built by `./gradlew build` -> build/resourcepack/VillagerReroll-Pack.zip
+# Host the zip somewhere and point url/sha1 at it to auto-send it on join.
+resource-pack:
+  enabled: false
+  url: "https://example.com/VillagerReroll-Pack.zip"
+  sha1: ""

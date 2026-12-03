@@ -1,0 +1,19 @@
+name: VillagerReroll
+version: '${version}'
+main: com.example.villagerreroll.VillagerReroll
+api-version: '1.16'
+folia-supported: true
+description: Villager trade reroll plugin
+authors: [ you ]
+
+commands:
+  villagerreroll:
+    description: Main command
+    aliases: [ vr ]
+    permission: villagerreroll.use
+
+permissions:
+  villagerreroll.use:
+    default: true
+  villagerreroll.admin:
+    default: op

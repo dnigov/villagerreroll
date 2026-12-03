@@ -1,0 +1,62 @@
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
+    maven { url = 'https://oss.sonatype.org/content/repositories/snapshots/' }
+}
+
+dependencies {
+    // Compile against the oldest supported API (1.16.5) so the jar loads on every
+    // version up to the latest. Folia's schedulers are reached via reflection.
+    compileOnly 'org.spigotmc:spigot-api:1.16.5-R0.1-SNAPSHOT'
+}
+
+java {
+    // 1.16.5 servers can run on Java 8, so target that bytecode level.
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 8
+    options.compilerArgs << '-Xlint:-options'
+}
+
+processResources {
+    def props = [version: project.version]
+    inputs.properties props
+    filteringCharset = 'UTF-8'
+    filesMatching('plugin.yml') {
+        expand props
+    }
+}
+
+jar {
+    archiveFileName = "${rootProject.name}-${project.version}.jar"
+}
+
+// Packs resourcepack/ into a zip and prints the SHA-1 for the config.
+tasks.register('resourcePack', Zip) {
+    group = 'build'
+    description = 'Builds VillagerReroll-Pack.zip and prints its SHA-1'
+    from 'resourcepack'
+    archiveFileName = 'VillagerReroll-Pack.zip'
+    destinationDirectory = layout.buildDirectory.dir('resourcepack')
+
+    doLast {
+        File pack = archiveFile.get().asFile
+        byte[] digest = java.security.MessageDigest.getInstance('SHA-1').digest(pack.bytes)
+        String sha1 = digest.collect { String.format('%02x', it) }.join()
+        println "Resource pack: ${pack}"
+        println "SHA-1: ${sha1}"
+    }
+}
+
+tasks.named('build') {
+    dependsOn 'resourcePack'
+}
+
