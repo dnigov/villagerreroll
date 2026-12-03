@@ -28,6 +28,13 @@ public final class Scheduler {
         return FOLIA;
     }
 
+    /** Never access a merchant that has moved to another Folia region. */
+    public boolean owns(Entity entity) {
+        if (!FOLIA) return true;
+        return (Boolean) invoke(Bukkit.getServer(), "isOwnedByCurrentRegion",
+                new Class<?>[]{Entity.class}, entity);
+    }
+
     /** Global/main-thread task. */
     public void run(Runnable task) {
         if (FOLIA) {
