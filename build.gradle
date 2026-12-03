@@ -12,6 +12,9 @@ dependencies {
     // Compile against the oldest supported API (1.16.5) so the jar loads on every
     // version up to the latest. Folia's schedulers are reached via reflection.
     compileOnly 'org.spigotmc:spigot-api:1.16.5-R0.1-SNAPSHOT'
+    testImplementation 'org.spigotmc:spigot-api:1.16.5-R0.1-SNAPSHOT'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
 }
 
 java {
